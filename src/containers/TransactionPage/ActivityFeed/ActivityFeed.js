@@ -334,7 +334,7 @@ export const ActivityFeed = props => {
               listingTitle={listingTitle}
               negotiationOffer={negotiationOffer}
               ownRole={ownRole}
-              otherUsersName={<UserDisplayName user={otherUser} intl={intl} />}
+              otherUsersName={<UserDisplayName user={otherUser} intl={intl} withContactName />}
               onOpenReviewModal={onOpenReviewModal}
               intl={intl}
             />

@@ -231,6 +231,16 @@ const fetchCurrentUserPayloadCreator = (options, thunkAPI) => {
 
       // set current user id to the logger
       log.setUserId(currentUser.id.uuid);
+
+      // Global Marketplace: accounts created before contact_name existed get it added once,
+      // so their own name shows next to their company name in conversations.
+      const profile = currentUser.attributes?.profile || {};
+      const contactName = [profile.firstName, profile.lastName].filter(Boolean).join(' ');
+      if (contactName && !profile.publicData?.contact_name && sdk.currentUser.updateProfile) {
+        sdk.currentUser
+          .updateProfile({ publicData: { contact_name: contactName } })
+          .catch(() => null);
+      }
       return currentUser;
     })
     .then(currentUser => {

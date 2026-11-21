@@ -106,8 +106,15 @@ const signupThunk = createAsyncThunk(
   (params, thunkAPI) => {
     const { rejectWithValue, extra: sdk, dispatch } = thunkAPI;
 
+    // Global Marketplace: keep the person's name public next to the company name, so the
+    // other side of a conversation sees who they are talking to.
+    const contactName = [params.firstName, params.lastName].filter(Boolean).join(' ');
+    const signupParams = contactName
+      ? { ...params, publicData: { ...params.publicData, contact_name: contactName } }
+      : params;
+
     return sdk.currentUser
-      .create(params)
+      .create(signupParams)
       .then(() =>
         dispatch(loginThunk({ username: params.email, password: params.password })).unwrap()
       )

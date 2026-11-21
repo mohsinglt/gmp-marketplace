@@ -458,7 +458,18 @@ describe('auth duck', () => {
 
       return signup(params)(dispatch, getState, sdk).then(() => {
         // signup > login > fetchCurrentUser (+ derived fetches)
-        expect(sdk.currentUser.create.mock.calls).toEqual([[params]]);
+        // GMP: the person's name is also stored as publicData.contact_name
+        expect(sdk.currentUser.create.mock.calls).toEqual([
+          [
+            {
+              ...params,
+              publicData: {
+                ...params.publicData,
+                contact_name: `${params.firstName} ${params.lastName}`,
+              },
+            },
+          ],
+        ]);
         expect(sdk.ownListings.query).toHaveBeenCalled();
 
         const types = actions.map(a => a.type);
@@ -511,7 +522,18 @@ describe('auth duck', () => {
       log.error = jest.fn();
 
       return signup(params)(dispatch, getState, sdk).catch(() => {
-        expect(sdk.currentUser.create.mock.calls).toEqual([[params]]);
+        // GMP: the person's name is also stored as publicData.contact_name
+        expect(sdk.currentUser.create.mock.calls).toEqual([
+          [
+            {
+              ...params,
+              publicData: {
+                ...params.publicData,
+                contact_name: `${params.firstName} ${params.lastName}`,
+              },
+            },
+          ],
+        ]);
         expect(actions[0].type).toBe('auth/signup/pending');
         expect(actions[1].type).toBe('auth/signup/rejected');
         expect(actions[1].payload?.message).toEqual(error.message);
