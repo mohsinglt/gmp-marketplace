@@ -56,6 +56,7 @@ import SectionGallery from './SectionGallery';
 import CustomListingFields from './CustomListingFields';
 import ListingPageAccessWrapper from './ListingPageAccessWrapper';
 
+import { GmpProjectListing } from '../GmpProjects/GmpProviderPages';
 import css from './ListingPage.module.css';
 
 const MIN_LENGTH_FOR_LONG_WORDS_IN_TITLE = 16;
@@ -211,6 +212,19 @@ export const ListingPageComponent = props => {
       onSubmit(values);
     }
   };
+
+  // Global Marketplace: projects have their own page for agencies and freelancers (and send
+  // the business that owns the project to its project page).
+  if (publicData?.listingType === 'project-request') {
+    return (
+      <GmpProjectListing
+        listing={currentListing}
+        currentUser={currentUser}
+        isOwnListing={isOwnListing}
+        onSendProposal={() => handleOrderSubmit({})}
+      />
+    );
+  }
 
   return (
     <Page

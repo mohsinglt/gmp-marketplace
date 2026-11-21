@@ -25,6 +25,7 @@ const ListingPageCoverPhoto = loadable(() => import(/* webpackChunkName: "Listin
 const ListingPageCarousel = loadable(() => import(/* webpackChunkName: "ListingPageCarousel" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCarousel'));
 const GmpWelcomePage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpWelcomePage'));
 const GmpMyProjectsPage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpMyProjectsPage'));
+const GmpMyProposalsPage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpMyProposalsPage'));
 const GmpProjectPage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpProjectPage'));
 const ManageListingsPage = loadable(() => import(/* webpackChunkName: "ManageListingsPage" */ '../containers/ManageListingsPage/ManageListingsPage'));
 const ManageAccountPage = loadable(() => import(/* webpackChunkName: "ManageAccountPage" */ '../containers/ManageAccountPage/ManageAccountPage'));
@@ -337,7 +338,7 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: GmpWelcomePage,
-      loadData: pageDataLoadingAPI.GmpProjects.loadMyProjects,
+      loadData: pageDataLoadingAPI.GmpProjects.loadWelcome,
     },
     {
       path: '/projects',
@@ -346,6 +347,14 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       authPage: 'LoginPage',
       component: GmpMyProjectsPage,
       loadData: pageDataLoadingAPI.GmpProjects.loadMyProjects,
+    },
+    {
+      path: '/proposals',
+      name: 'GmpMyProposalsPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: GmpMyProposalsPage,
+      loadData: pageDataLoadingAPI.GmpProjects.loadMyProposals,
     },
     {
       path: '/projects/:id',

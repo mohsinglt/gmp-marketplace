@@ -173,6 +173,80 @@ export const saveChecklist = createAsyncThunk(
   }
 );
 
+/**
+ * Agency or freelancer overview: their own profile listing(s), the proposals they sent
+ * (inquiries they started on projects) and enquiries businesses sent them.
+ */
+export const fetchProviderData = createAsyncThunk(
+  'GmpProjects/fetchProviderData',
+  async (_, { extra: sdk, dispatch, rejectWithValue }) => {
+    const txParams = {
+      perPage: PER_PAGE,
+      'fields.transaction': [
+        'processName',
+        'lastTransition',
+        'lastTransitionedAt',
+        'protectedData',
+        'createdAt',
+      ],
+      'fields.user': userFields,
+      'fields.listing': ['title', 'publicData', 'state', 'deleted'],
+      ...imageParams,
+    };
+    try {
+      const [profileRes, ordersRes, salesRes] = await Promise.all([
+        sdk.ownListings.query({ pub_listingType: 'agency-services', perPage: 10 }),
+        sdk.transactions.query({
+          only: 'order',
+          include: ['provider', 'provider.profileImage', 'listing'],
+          ...txParams,
+        }),
+        sdk.transactions.query({
+          only: 'sale',
+          include: ['customer', 'customer.profileImage', 'listing'],
+          ...txParams,
+        }),
+      ]);
+      [profileRes, ordersRes, salesRes].forEach(r => dispatch(addMarketplaceEntities(r)));
+      const listingTypeOf = (res, tx) => {
+        const id = listingIdOfTx(tx);
+        const l = (res.data.included || []).find(e => e.type === 'listing' && e.id.uuid === id);
+        return l?.attributes?.publicData?.listingType;
+      };
+      return {
+        profileIds: profileRes.data.data.map(l => l.id),
+        proposalTxIds: ordersRes.data.data
+          .filter(tx => listingTypeOf(ordersRes, tx) === PROJECT_LISTING_TYPE)
+          .map(tx => tx.id),
+        enquiryTxIds: salesRes.data.data
+          .filter(tx => listingTypeOf(salesRes, tx) === 'agency-services')
+          .map(tx => tx.id),
+      };
+    } catch (e) {
+      log.error(e, 'gmp-fetch-provider-data-failed');
+      return rejectWithValue(storableError(e));
+    }
+  }
+);
+
+/**
+ * Provider's own "Before you start" ticks for a hired project, kept in their private data.
+ */
+export const saveProviderChecklist = createAsyncThunk(
+  'GmpProjects/saveProviderChecklist',
+  async ({ txId, done, current }, { extra: sdk, dispatch, rejectWithValue }) => {
+    try {
+      await sdk.currentUser.updateProfile({
+        privateData: { gmp_tx_checklist: { ...(current || {}), [txId]: done } },
+      });
+      await dispatch(fetchCurrentUser({ enforce: true })).catch(() => null);
+      return { txId, done };
+    } catch (e) {
+      return rejectWithValue(storableError(e));
+    }
+  }
+);
+
 // ================ Slice ================ //
 
 const initialState = {
@@ -186,6 +260,11 @@ const initialState = {
   projectError: null,
   hireInProgress: false,
   hireError: null,
+  profileIds: [],
+  proposalTxIds: [],
+  enquiryTxIds: [],
+  providerInProgress: false,
+  providerError: null,
 };
 
 const slice = createSlice({
@@ -220,6 +299,20 @@ const slice = createSlice({
         state.projectInProgress = false;
         state.projectError = action.payload;
       })
+      .addCase(fetchProviderData.pending, state => {
+        state.providerInProgress = true;
+        state.providerError = null;
+      })
+      .addCase(fetchProviderData.fulfilled, (state, action) => {
+        state.providerInProgress = false;
+        state.profileIds = action.payload.profileIds;
+        state.proposalTxIds = action.payload.proposalTxIds;
+        state.enquiryTxIds = action.payload.enquiryTxIds;
+      })
+      .addCase(fetchProviderData.rejected, (state, action) => {
+        state.providerInProgress = false;
+        state.providerError = action.payload;
+      })
       .addCase(hireProvider.pending, state => {
         state.hireInProgress = true;
         state.hireError = null;
@@ -239,6 +332,15 @@ export default slice.reducer;
 // ================ Load data ================ //
 
 export const loadMyProjects = () => dispatch => dispatch(fetchMyProjects());
+
+// Welcome works for both businesses and providers, so it loads both overviews.
+export const loadWelcome = () => dispatch =>
+  Promise.all([
+    dispatch(fetchMyProjects()).catch(() => null),
+    dispatch(fetchProviderData()).catch(() => null),
+  ]);
+
+export const loadMyProposals = () => dispatch => dispatch(fetchProviderData());
 
 export const loadProject = params => dispatch =>
   dispatch(fetchProject(new sdkTypes.UUID(params.id)));

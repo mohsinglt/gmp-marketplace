@@ -371,6 +371,11 @@ const EditListingDetailsPanel = props => {
   // Global Marketplace: projects get their own heading
   const isGmpProject =
     (publicData?.listingType || locationSearch?.listingType) === 'project-request';
+  const isGmpProfile =
+    (publicData?.listingType || locationSearch?.listingType) === 'agency-services';
+  if (isGmpProfile) {
+    panelHeadingProps = { id: 'GmpProfileForm.title', values: {}, messageProps: {} };
+  }
   if (isGmpProject) {
     panelHeadingProps = {
       id: isPublished ? 'GmpPost.editTitle' : 'GmpPost.title',

@@ -174,4 +174,44 @@ describe('EditListingDetailsForm', () => {
     expect(screen.getByText('GmpPost.step4Title')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'GmpPost.submit' })).toBeEnabled();
   });
+
+  it('GMP: agency profile form is split into steps with a Find talent preview', async () => {
+    const user = userEvent.setup();
+    const profileType = {
+      listingType: 'agency-services',
+      transactionProcessAlias: 'default-inquiry/release-1',
+      unitType: 'inquiry',
+    };
+    render(
+      <EditListingDetailsForm
+        intl={fakeIntl}
+        dispatch={noop}
+        onListingTypeChange={noop}
+        onSubmit={v => v}
+        saveActionMsg="Next: Location"
+        updated={false}
+        updateInProgress={false}
+        disabled={false}
+        ready={false}
+        listingFieldsConfig={[]}
+        categoryPrefix="categoryLevel"
+        selectableCategories={[]}
+        pickSelectedCategories={values => pickCategoryFields(values, 'categoryLevel', 1, [])}
+        selectableListingTypes={[profileType]}
+        hasExistingListingType={true}
+        initialValues={profileType}
+        marketplaceCurrency="USD"
+      />
+    );
+    expect(screen.getByText('GmpProfileForm.step1Title')).toBeInTheDocument();
+    expect(screen.getAllByText('GmpProfileForm.previewLabel').length).toBeGreaterThan(0);
+    await user.type(screen.getByLabelText('EditListingDetailsForm.title'), 'Ledgerline Associates');
+    await user.type(screen.getByLabelText('EditListingDetailsForm.description'), 'Bookkeeping');
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpProfileForm.step2Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpProfileForm.step4Title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next: Location' })).toBeEnabled();
+  });
 });

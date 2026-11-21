@@ -16,12 +16,13 @@ import { enumLabel } from '../GmpPages/GmpCards';
 import { useConfiguration } from '../../context/configurationContext';
 
 import { hireProvider, saveChecklist, saveShortlist } from './GmpProjects.duck';
+import { ProviderWelcome } from './GmpProviderPages';
 import css from './GmpProjects.module.css';
 
 // Global Marketplace business journey: Welcome, My projects and the project page.
 // The project page changes with the project: in review, live with proposals, or hired.
 
-const Check = () => (
+export const Check = () => (
   <svg
     aria-hidden="true"
     width="14"
@@ -37,7 +38,7 @@ const Check = () => (
   </svg>
 );
 
-const Frame = ({ title, children }) => {
+export const Frame = ({ title, children }) => {
   const scrollingDisabled = useSelector(isScrollingDisabled);
   return (
     <Page title={title} scrollingDisabled={scrollingDisabled}>
@@ -49,7 +50,7 @@ const Frame = ({ title, children }) => {
 };
 
 // Own listings are stored as 'ownListing' entities
-const getOwnListings = (state, ids) =>
+export const getOwnListings = (state, ids) =>
   getMarketplaceEntities(state, (ids || []).map(id => ({ id, type: 'ownListing' })));
 
 const statusOf = listing => {
@@ -67,7 +68,7 @@ const StatusBadge = ({ status }) => (
   </span>
 );
 
-const projectFacts = (listing, config) => {
+export const projectFacts = (listing, config) => {
   const pd = listing?.attributes?.publicData || {};
   return [
     pd.engagement_type ? enumLabel(config, 'engagement_type', pd.engagement_type) : null,
@@ -79,8 +80,17 @@ const projectFacts = (listing, config) => {
 // ================ Welcome ================ //
 
 export const GmpWelcomePage = () => {
-  const intl = useIntl();
   const currentUser = ensureCurrentUser(useSelector(state => state.user.currentUser));
+  const userType = currentUser.attributes.profile?.publicData?.userType;
+  // Agencies and freelancers get their own welcome
+  if (userType === 'agency' || userType === 'freelancer') {
+    return <ProviderWelcome currentUser={currentUser} />;
+  }
+  return <BusinessWelcome currentUser={currentUser} />;
+};
+
+const BusinessWelcome = ({ currentUser }) => {
+  const intl = useIntl();
   const projects = useSelector(state => getOwnListings(state, state.GmpProjects.projectIds));
   const profile = currentUser.attributes.profile || {};
   const firstName = profile.firstName || '';
@@ -343,12 +353,12 @@ const InReview = ({ listing, config }) => (
 );
 
 // The proposal is the inquiry's "proposal" transaction field, saved by the provider
-const proposalText = tx => {
+export const proposalText = tx => {
   const pd = tx?.attributes?.protectedData || {};
   return pd.customer_proposal || pd.proposal || '';
 };
 
-const personName = user => {
+export const personName = user => {
   const p = user?.attributes?.profile || {};
   return { company: p.displayName || '', contact: p.publicData?.contact_name || '' };
 };

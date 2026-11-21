@@ -500,7 +500,9 @@ export const AuthenticationPageComponent = props => {
               <EmailVerificationInfo
                 name={user.attributes.profile.firstName}
                 continueRouteName={
-                  user.attributes.profile.publicData?.userType === 'business'
+                  ['business', 'agency', 'freelancer'].includes(
+                    user.attributes.profile.publicData?.userType
+                  )
                     ? 'GmpWelcomePage'
                     : null
                 }

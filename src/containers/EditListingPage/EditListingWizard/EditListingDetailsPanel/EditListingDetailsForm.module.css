@@ -331,3 +331,42 @@
     font-size: 14px;
   }
 }
+
+.gmpAgencyHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.gmpInitials {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 13px;
+  background-color: var(--gmpNavy);
+  color: var(--colorWhite);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fontFamilyHeading);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.gmpAgencyName {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  & strong {
+    font-size: 16px;
+    color: #1f2a3c;
+  }
+}
+
+.gmpFacts {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2a3c;
+}

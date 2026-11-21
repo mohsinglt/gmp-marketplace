@@ -286,18 +286,93 @@ const AddListingFields = props => {
   return <>{fields}</>;
 };
 
-// Global Marketplace: a business posts a project in four steps. Each step lists the listing
-// field keys it shows; fields not listed go on step 3. Step 4 reviews the answers.
-const PROJECT_TYPE = 'project-request';
-const PROJECT_STEPS = [
-  ['title', 'description'],
-  ['engagement_type', 'budget', 'duration'],
-  ['skills_required'],
-  [],
-];
-const projectStepOf = key => {
-  const i = PROJECT_STEPS.findIndex(keys => keys.includes(key));
-  return i >= 0 ? i : 2;
+// Global Marketplace: some listing types are filled in step by step. Each step lists the
+// listing field keys it shows (title and description included); fields not listed go on the
+// fallback step. Projects end with a review step; agency and freelancer profiles continue to
+// the next wizard tab (location, photos) after their last step.
+const GMP_FORMS = {
+  'project-request': {
+    steps: [
+      ['title', 'description'],
+      ['engagement_type', 'budget', 'duration'],
+      ['skills_required'],
+      [],
+    ],
+    fallbackStep: 2,
+    review: true,
+    text: 'GmpPost',
+  },
+  'agency-services': {
+    steps: [
+      ['title', 'description'],
+      ['services', 'engagement_models', 'tech_stack'],
+      ['team_size', 'years_operating', 'languages'],
+      ['past_work', 'portfolio_url'],
+    ],
+    fallbackStep: 1,
+    review: false,
+    text: 'GmpProfileForm',
+  },
+};
+const gmpStepOf = (gmpForm, key) => {
+  const i = gmpForm.steps.findIndex(keys => keys.includes(key));
+  return i >= 0 ? i : gmpForm.fallbackStep;
+};
+
+const AgencyPreview = ({ values, listingFieldsConfig, intl }) => {
+  const field = key => listingFieldsConfig.find(f => f.key === key);
+  const labels = (key, list) =>
+    (list || []).map(v => (field(key)?.enumOptions || []).find(o => o.option === v)?.label || v);
+  const services = labels('services', values.pub_services).slice(0, 3);
+  const facts = [
+    values.pub_years_operating
+      ? intl.formatMessage({ id: 'GmpHome.agencyYears' }, { years: values.pub_years_operating })
+      : null,
+    values.pub_team_size
+      ? intl.formatMessage({ id: 'GmpHome.agencyTeam' }, { team: values.pub_team_size })
+      : null,
+  ].filter(Boolean);
+  const name = values.title || intl.formatMessage({ id: 'GmpProfileForm.previewName' });
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0].toUpperCase())
+    .join('');
+  return (
+    <aside
+      className={css.gmpPreview}
+      aria-label={intl.formatMessage({ id: 'GmpProfileForm.previewLabel' })}
+    >
+      <span className={css.gmpLabel}>
+        <FormattedMessage id="GmpProfileForm.previewLabel" />
+      </span>
+      <article className={css.gmpPreviewCard}>
+        <div className={css.gmpAgencyHead}>
+          <span className={css.gmpInitials}>{initials}</span>
+          <span className={css.gmpAgencyName}>
+            <strong>{name}</strong>
+            <span className={css.gmpBadge}>
+              <FormattedMessage id="GmpFindTalent.vetted" />
+            </span>
+          </span>
+        </div>
+        <p className={css.gmpPreviewText}>
+          {values.description || intl.formatMessage({ id: 'GmpProfileForm.previewText' })}
+        </p>
+        {services.length > 0 ? (
+          <div className={css.gmpChips}>
+            {services.map(k => (
+              <span key={k} className={css.gmpChip}>
+                {k}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {facts.length > 0 ? <div className={css.gmpFacts}>{facts.join(' · ')}</div> : null}
+      </article>
+    </aside>
+  );
 };
 
 const ProjectPreview = ({ values, listingFieldsConfig, intl }) => {
@@ -456,8 +531,11 @@ const EditListingDetailsForm = props => (
       const intl = useIntl();
       const { listingType, transactionProcessAlias, unitType } = values;
       const [allCategoriesChosen, setAllCategoriesChosen] = useState(false);
-      // Global Marketplace: stepped project form
-      const isProject = listingType === PROJECT_TYPE;
+      // Global Marketplace: stepped forms (projects, agency and freelancer profiles)
+      const gmpForm = GMP_FORMS[listingType];
+      const isProject = !!gmpForm;
+      const isProjectRequest = listingType === 'project-request';
+      const PROJECT_STEPS = gmpForm?.steps || [];
       const [projectStep, setProjectStep] = useState(0);
       const stepHidden = i => (isProject && projectStep !== i ? css.gmpHidden : null);
       const goToStep = i => {
@@ -469,8 +547,11 @@ const EditListingDetailsForm = props => (
         const names = PROJECT_STEPS[projectStep]
           .map(k => (['title', 'description'].includes(k) ? k : `pub_${k}`))
           .concat(
-            projectStep === 2
-              ? listingFieldsConfig.filter(f => projectStepOf(f.key) === 2).map(f => `pub_${f.key}`)
+            projectStep === gmpForm?.fallbackStep
+              ? listingFieldsConfig
+                  .filter(f => gmpStepOf(gmpForm, f.key) === projectStep)
+                  .filter(f => !PROJECT_STEPS[projectStep].includes(f.key))
+                  .map(f => `pub_${f.key}`)
               : []
           );
         const invalidNames = names.filter(n => errors[n]);
@@ -569,10 +650,10 @@ const EditListingDetailsForm = props => (
                 />
               </div>
               <h2 className={css.gmpStepTitle}>
-                <FormattedMessage id={`GmpPost.step${projectStep + 1}Title`} />
+                <FormattedMessage id={`${gmpForm.text}.step${projectStep + 1}Title`} />
               </h2>
               <p className={css.gmpStepText}>
-                <FormattedMessage id={`GmpPost.step${projectStep + 1}Text`} />
+                <FormattedMessage id={`${gmpForm.text}.step${projectStep + 1}Text`} />
               </p>
             </div>
           ) : null}
@@ -647,7 +728,7 @@ const EditListingDetailsForm = props => (
               wrapField={
                 isProject
                   ? (key, node) => (
-                      <div key={key} className={stepHidden(projectStepOf(key))}>
+                      <div key={key} className={stepHidden(gmpStepOf(gmpForm, key))}>
                         {node}
                       </div>
                     )
@@ -656,7 +737,7 @@ const EditListingDetailsForm = props => (
             />
           )}
 
-          {isProject && projectStep === PROJECT_STEPS.length - 1 ? (
+          {isProjectRequest && projectStep === PROJECT_STEPS.length - 1 ? (
             <ProjectReview
               values={values}
               listingFieldsConfig={listingFieldsConfig}
@@ -696,7 +777,7 @@ const EditListingDetailsForm = props => (
                   disabled={submitDisabled}
                   ready={submitReady}
                 >
-                  <FormattedMessage id="GmpPost.submit" />
+                  {isProjectRequest ? <FormattedMessage id="GmpPost.submit" /> : saveActionMsg}
                 </Button>
               )}
             </div>
@@ -711,8 +792,10 @@ const EditListingDetailsForm = props => (
               {saveActionMsg}
             </Button>
           )}
-          {isProject ? (
+          {isProjectRequest ? (
             <ProjectPreview values={values} listingFieldsConfig={listingFieldsConfig} intl={intl} />
+          ) : isProject ? (
+            <AgencyPreview values={values} listingFieldsConfig={listingFieldsConfig} intl={intl} />
           ) : null}
         </Form>
       );
