@@ -102,3 +102,8 @@
     margin-bottom: 40px;
   }
 }
+
+/* Global Marketplace: hide the tab list when the wizard has a single step (projects) */
+.navHidden {
+  display: none;
+}

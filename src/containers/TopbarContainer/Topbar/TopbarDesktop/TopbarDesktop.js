@@ -171,6 +171,17 @@ const TopbarDesktop = props => {
   const giveSpaceForSearch = customLinks == null || customLinks?.length === 0;
   const classes = classNames(rootClassName || css.root, className);
 
+  // Global Marketplace: businesses get a direct link to their projects
+  const isBusiness = currentUser?.attributes?.profile?.publicData?.userType === 'business';
+  const myProjectsLinkMaybe =
+    authenticatedOnClientSide && isBusiness ? (
+      <NamedLink id="my-projects-link" className={css.topbarLink} name="GmpMyProjectsPage">
+        <span className={css.topbarLinkLabel}>
+          <FormattedMessage id="TopbarDesktop.gmpMyProjects" />
+        </span>
+      </NamedLink>
+    ) : null;
+
   const inboxLinkMaybe = authenticatedOnClientSide ? (
     <InboxLink notificationCount={notificationCount} inboxTab={inboxTab} />
   ) : null;
@@ -226,6 +237,7 @@ const TopbarDesktop = props => {
         showCreateListingsLink={showCreateListingsLinkHydrationSafe}
       />
 
+      {myProjectsLinkMaybe}
       {inboxLinkMaybe}
       {profileMenuMaybe}
       {loginLinkMaybe}

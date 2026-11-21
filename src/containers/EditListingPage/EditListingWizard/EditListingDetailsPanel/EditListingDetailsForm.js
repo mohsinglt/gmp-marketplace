@@ -245,7 +245,14 @@ const FieldSelectCategory = props => {
 
 // Add collect data for listing fields (both publicData and privateData) based on configuration
 const AddListingFields = props => {
-  const { listingType, listingFieldsConfig, selectedCategories, formId, intl } = props;
+  const {
+    listingType,
+    listingFieldsConfig,
+    selectedCategories,
+    formId,
+    intl,
+    wrapField = (key, node) => node,
+  } = props;
   const targetCategoryIds = Object.values(selectedCategories);
 
   const fields = listingFieldsConfig.reduce((pickedFields, fieldConfig) => {
@@ -260,20 +267,126 @@ const AddListingFields = props => {
     return isKnownSchemaType && isProviderScope && isTargetListingType && isTargetCategory
       ? [
           ...pickedFields,
-          <CustomExtendedDataField
-            key={namespacedKey}
-            name={namespacedKey}
-            fieldConfig={fieldConfig}
-            defaultRequiredMessage={intl.formatMessage({
-              id: 'EditListingDetailsForm.defaultRequiredMessage',
-            })}
-            formId={formId}
-          />,
+          wrapField(
+            key,
+            <CustomExtendedDataField
+              key={namespacedKey}
+              name={namespacedKey}
+              fieldConfig={fieldConfig}
+              defaultRequiredMessage={intl.formatMessage({
+                id: 'EditListingDetailsForm.defaultRequiredMessage',
+              })}
+              formId={formId}
+            />
+          ),
         ]
       : pickedFields;
   }, []);
 
   return <>{fields}</>;
+};
+
+// Global Marketplace: a business posts a project in four steps. Each step lists the listing
+// field keys it shows; fields not listed go on step 3. Step 4 reviews the answers.
+const PROJECT_TYPE = 'project-request';
+const PROJECT_STEPS = [
+  ['title', 'description'],
+  ['engagement_type', 'budget', 'duration'],
+  ['skills_required'],
+  [],
+];
+const projectStepOf = key => {
+  const i = PROJECT_STEPS.findIndex(keys => keys.includes(key));
+  return i >= 0 ? i : 2;
+};
+
+const ProjectPreview = ({ values, listingFieldsConfig, intl }) => {
+  const labelOf = (key, value) => {
+    const field = listingFieldsConfig.find(f => f.key === key);
+    return (field?.enumOptions || []).find(o => `${o.option}` === `${value}`)?.label || value;
+  };
+  const type = values.pub_engagement_type;
+  const skills = String(values.pub_skills_required || '')
+    .split(',')
+    .map(x => x.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+  return (
+    <aside
+      className={css.gmpPreview}
+      aria-label={intl.formatMessage({ id: 'GmpPost.previewLabel' })}
+    >
+      <span className={css.gmpLabel}>
+        <FormattedMessage id="GmpPost.previewLabel" />
+      </span>
+      <article className={css.gmpPreviewCard}>
+        {type ? <span className={css.gmpBadge}>{labelOf('engagement_type', type)}</span> : null}
+        <strong className={css.gmpPreviewTitle}>
+          {values.title || intl.formatMessage({ id: 'GmpPost.previewTitle' })}
+        </strong>
+        <p className={css.gmpPreviewText}>
+          {values.description || intl.formatMessage({ id: 'GmpPost.previewText' })}
+        </p>
+        {skills.length > 0 ? (
+          <div className={css.gmpChips}>
+            {skills.map(k => (
+              <span key={k} className={css.gmpChip}>
+                {k}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <div className={css.gmpPreviewFacts}>
+          <span>
+            <small>
+              <FormattedMessage id="GmpProjects.budget" />
+            </small>
+            <strong>{values.pub_budget || '—'}</strong>
+          </span>
+          <span>
+            <small>
+              <FormattedMessage id="GmpProjects.duration" />
+            </small>
+            <strong>{values.pub_duration ? labelOf('duration', values.pub_duration) : '—'}</strong>
+          </span>
+        </div>
+      </article>
+    </aside>
+  );
+};
+
+const ProjectReview = ({ values, listingFieldsConfig, onEdit }) => {
+  const labelOf = (key, value) => {
+    const field = listingFieldsConfig.find(f => f.key === key);
+    return (field?.enumOptions || []).find(o => `${o.option}` === `${value}`)?.label || value;
+  };
+  const rows = [
+    ['title', values.title, 0],
+    ['description', values.description, 0],
+    [
+      'engagement_type',
+      values.pub_engagement_type && labelOf('engagement_type', values.pub_engagement_type),
+      1,
+    ],
+    ['budget', values.pub_budget, 1],
+    ['duration', values.pub_duration && labelOf('duration', values.pub_duration), 1],
+    ['skills_required', values.pub_skills_required, 2],
+  ];
+  return (
+    <dl className={css.gmpReview}>
+      {rows.map(([key, value, step]) => (
+        <div key={key} className={css.gmpReviewRow}>
+          <dt>
+            <FormattedMessage id={`GmpPost.review.${key}`} />
+          </dt>
+          <dd>{value || '—'}</dd>
+          <button type="button" className={css.gmpLinkButton} onClick={() => onEdit(step)}>
+            <FormattedMessage id="GmpPost.edit" />
+          </button>
+        </div>
+      ))}
+    </dl>
+  );
 };
 
 // Return configuration for given listingType
@@ -343,6 +456,33 @@ const EditListingDetailsForm = props => (
       const intl = useIntl();
       const { listingType, transactionProcessAlias, unitType } = values;
       const [allCategoriesChosen, setAllCategoriesChosen] = useState(false);
+      // Global Marketplace: stepped project form
+      const isProject = listingType === PROJECT_TYPE;
+      const [projectStep, setProjectStep] = useState(0);
+      const stepHidden = i => (isProject && projectStep !== i ? css.gmpHidden : null);
+      const goToStep = i => {
+        setProjectStep(i);
+        if (typeof window !== 'undefined') window.scrollTo(0, 0);
+      };
+      const goNext = () => {
+        const errors = formApi.getState().errors || {};
+        const names = PROJECT_STEPS[projectStep]
+          .map(k => (['title', 'description'].includes(k) ? k : `pub_${k}`))
+          .concat(
+            projectStep === 2
+              ? listingFieldsConfig.filter(f => projectStepOf(f.key) === 2).map(f => `pub_${f.key}`)
+              : []
+          );
+        const invalidNames = names.filter(n => errors[n]);
+        if (invalidNames.length) {
+          invalidNames.forEach(n => {
+            formApi.focus(n);
+            formApi.blur(n);
+          });
+          return;
+        }
+        goToStep(projectStep + 1);
+      };
 
       const titleRequiredMessage = intl.formatMessage({
         id: 'EditListingDetailsForm.titleRequired',
@@ -395,8 +535,47 @@ const EditListingDetailsForm = props => (
         !isCompatibleCurrency;
 
       return (
-        <Form className={classes} onSubmit={handleSubmit}>
+        <Form
+          className={classNames(classes, { [css.gmpProjectForm]: isProject })}
+          onSubmit={e => {
+            if (isProject && projectStep < PROJECT_STEPS.length - 1) {
+              e.preventDefault();
+              goNext();
+              return;
+            }
+            return handleSubmit(e);
+          }}
+        >
           <ErrorMessage fetchErrors={fetchErrors} />
+
+          {isProject ? (
+            <div className={css.gmpStepHead}>
+              <span className={css.gmpStepCount}>
+                <FormattedMessage
+                  id="GmpPost.stepCount"
+                  values={{ step: projectStep + 1, total: PROJECT_STEPS.length }}
+                />
+              </span>
+              <div
+                className={css.gmpProgress}
+                role="progressbar"
+                aria-valuemin={1}
+                aria-valuemax={PROJECT_STEPS.length}
+                aria-valuenow={projectStep + 1}
+              >
+                <div
+                  className={css.gmpProgressBar}
+                  style={{ width: `${((projectStep + 1) / PROJECT_STEPS.length) * 100}%` }}
+                />
+              </div>
+              <h2 className={css.gmpStepTitle}>
+                <FormattedMessage id={`GmpPost.step${projectStep + 1}Title`} />
+              </h2>
+              <p className={css.gmpStepText}>
+                <FormattedMessage id={`GmpPost.step${projectStep + 1}Text`} />
+              </p>
+            </div>
+          ) : null}
 
           <FieldSelectListingType
             name="listingType"
@@ -421,37 +600,41 @@ const EditListingDetailsForm = props => (
           )}
 
           {showTitle && isCompatibleCurrency && (
-            <FieldTextInput
-              id={`${formId}title`}
-              name="title"
-              className={css.title}
-              type="text"
-              label={intl.formatMessage({ id: 'EditListingDetailsForm.title' })}
-              placeholder={intl.formatMessage({
-                id: 'EditListingDetailsForm.titlePlaceholder',
-              })}
-              maxLength={TITLE_MAX_LENGTH}
-              validate={composeValidators(required(titleRequiredMessage), maxLength60Message)}
-              autoFocus={autoFocus}
-            />
+            <div className={stepHidden(0)}>
+              <FieldTextInput
+                id={`${formId}title`}
+                name="title"
+                className={css.title}
+                type="text"
+                label={intl.formatMessage({ id: 'EditListingDetailsForm.title' })}
+                placeholder={intl.formatMessage({
+                  id: 'EditListingDetailsForm.titlePlaceholder',
+                })}
+                maxLength={TITLE_MAX_LENGTH}
+                validate={composeValidators(required(titleRequiredMessage), maxLength60Message)}
+                autoFocus={autoFocus}
+              />
+            </div>
           )}
 
           {showDescription && isCompatibleCurrency && (
-            <FieldTextInput
-              id={`${formId}description`}
-              name="description"
-              className={css.description}
-              type="textarea"
-              label={intl.formatMessage({ id: 'EditListingDetailsForm.description' })}
-              placeholder={intl.formatMessage({
-                id: 'EditListingDetailsForm.descriptionPlaceholder',
-              })}
-              validate={required(
-                intl.formatMessage({
-                  id: 'EditListingDetailsForm.descriptionRequired',
-                })
-              )}
-            />
+            <div className={stepHidden(0)}>
+              <FieldTextInput
+                id={`${formId}description`}
+                name="description"
+                className={css.description}
+                type="textarea"
+                label={intl.formatMessage({ id: 'EditListingDetailsForm.description' })}
+                placeholder={intl.formatMessage({
+                  id: 'EditListingDetailsForm.descriptionPlaceholder',
+                })}
+                validate={required(
+                  intl.formatMessage({
+                    id: 'EditListingDetailsForm.descriptionRequired',
+                  })
+                )}
+              />
+            </div>
           )}
 
           {showListingFields && isCompatibleCurrency && (
@@ -461,8 +644,25 @@ const EditListingDetailsForm = props => (
               selectedCategories={pickSelectedCategories(values)}
               formId={formId}
               intl={intl}
+              wrapField={
+                isProject
+                  ? (key, node) => (
+                      <div key={key} className={stepHidden(projectStepOf(key))}>
+                        {node}
+                      </div>
+                    )
+                  : undefined
+              }
             />
           )}
+
+          {isProject && projectStep === PROJECT_STEPS.length - 1 ? (
+            <ProjectReview
+              values={values}
+              listingFieldsConfig={listingFieldsConfig}
+              onEdit={goToStep}
+            />
+          ) : null}
 
           {!isCompatibleCurrency && listingType && (
             <p className={css.error}>
@@ -473,15 +673,47 @@ const EditListingDetailsForm = props => (
             </p>
           )}
 
-          <Button
-            className={css.submitButton}
-            type="submit"
-            inProgress={submitInProgress}
-            disabled={submitDisabled}
-            ready={submitReady}
-          >
-            {saveActionMsg}
-          </Button>
+          {isProject ? (
+            <div className={css.gmpButtons}>
+              {projectStep > 0 ? (
+                <button
+                  type="button"
+                  className={css.gmpBackButton}
+                  onClick={() => goToStep(projectStep - 1)}
+                >
+                  <FormattedMessage id="GmpSignup.back" />
+                </button>
+              ) : null}
+              {projectStep < PROJECT_STEPS.length - 1 ? (
+                <Button type="button" className={css.gmpNextButton} onClick={goNext}>
+                  <FormattedMessage id="GmpSignup.continue" />
+                </Button>
+              ) : (
+                <Button
+                  className={css.gmpNextButton}
+                  type="submit"
+                  inProgress={submitInProgress}
+                  disabled={submitDisabled}
+                  ready={submitReady}
+                >
+                  <FormattedMessage id="GmpPost.submit" />
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Button
+              className={css.submitButton}
+              type="submit"
+              inProgress={submitInProgress}
+              disabled={submitDisabled}
+              ready={submitReady}
+            >
+              {saveActionMsg}
+            </Button>
+          )}
+          {isProject ? (
+            <ProjectPreview values={values} listingFieldsConfig={listingFieldsConfig} intl={intl} />
+          ) : null}
         </Form>
       );
     }}

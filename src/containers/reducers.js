@@ -8,6 +8,7 @@ import ContactDetailsPage from './ContactDetailsPage/ContactDetailsPage.duck';
 import EditListingPage from './EditListingPage/EditListingPage.duck';
 import InboxPage from './InboxPage/InboxPage.duck';
 import LandingPage from './LandingPage/LandingPage.duck';
+import GmpProjects from './GmpProjects/GmpProjects.duck';
 import ListingPage from './ListingPage/ListingPage.duck';
 import MakeOfferPage from './MakeOfferPage/MakeOfferPage.duck';
 import ManageListingsPage from './ManageListingsPage/ManageListingsPage.duck';
@@ -29,6 +30,7 @@ export {
   EditListingPage,
   InboxPage,
   LandingPage,
+  GmpProjects,
   ListingPage,
   MakeOfferPage,
   ManageListingsPage,

@@ -121,4 +121,57 @@ describe('EditListingDetailsForm', () => {
     // Test that save button is enabled
     expect(screen.getByRole('button', { name: saveActionMsg })).toBeEnabled();
   });
+
+  it('GMP: posts a project in steps and keeps the user on a step until it is valid', async () => {
+    const user = userEvent.setup();
+    const projectType = {
+      listingType: 'project-request',
+      transactionProcessAlias: 'default-inquiry/release-1',
+      unitType: 'inquiry',
+    };
+    const listingFieldsConfig = [
+      {
+        key: 'budget',
+        scope: 'public',
+        schemaType: 'text',
+        listingTypeConfig: { limitToListingTypeIds: true, listingTypeIds: ['project-request'] },
+        showConfig: { label: 'Budget' },
+        saveConfig: { label: 'Budget', required: false },
+      },
+    ];
+    render(
+      <EditListingDetailsForm
+        intl={fakeIntl}
+        dispatch={noop}
+        onListingTypeChange={noop}
+        onSubmit={v => v}
+        saveActionMsg="Publish"
+        updated={false}
+        updateInProgress={false}
+        disabled={false}
+        ready={false}
+        listingFieldsConfig={listingFieldsConfig}
+        categoryPrefix="categoryLevel"
+        selectableCategories={[]}
+        pickSelectedCategories={values => pickCategoryFields(values, 'categoryLevel', 1, [])}
+        selectableListingTypes={[projectType]}
+        hasExistingListingType={true}
+        initialValues={projectType}
+        marketplaceCurrency="USD"
+      />
+    );
+    expect(screen.getByText('GmpPost.step1Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    // Title and description are required, so the form stays on step 1
+    expect(screen.getByText('GmpPost.step1Title')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('EditListingDetailsForm.title'), 'Bookkeeping on Xero');
+    await user.type(screen.getByLabelText('EditListingDetailsForm.description'), 'Monthly work');
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpPost.step2Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpPost.step4Title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'GmpPost.submit' })).toBeEnabled();
+  });
 });

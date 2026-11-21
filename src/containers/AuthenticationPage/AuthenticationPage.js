@@ -499,6 +499,11 @@ export const AuthenticationPageComponent = props => {
             {showEmailVerification ? (
               <EmailVerificationInfo
                 name={user.attributes.profile.firstName}
+                continueRouteName={
+                  user.attributes.profile.publicData?.userType === 'business'
+                    ? 'GmpWelcomePage'
+                    : null
+                }
                 email={<span className={css.email}>{user.attributes.email}</span>}
                 onResendVerificationEmail={onResendVerificationEmail}
                 resendErrorMessage={
