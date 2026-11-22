@@ -5,7 +5,7 @@ import React from 'react';
 export const AGENCY_SEARCH = '/s/agency-services';
 export const serviceSearch = key => `${AGENCY_SEARCH}?pub_services=has_all%3A${key}`;
 
-// Order and icons for the ten service categories. Labels come from the hosted listing field
+// Order and icons for the eleven service categories. Labels come from the hosted listing field
 // "services" when available, with these as fallbacks.
 export const CATEGORIES = [
   { key: 'web_software_apps', label: 'Web & software', icon: 'M3 4h18v12H3zM8 20h8M12 16v4' },
@@ -36,6 +36,12 @@ export const CATEGORIES = [
     key: 'ecommerce',
     label: 'E-commerce',
     icon: 'M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6',
+  },
+  {
+    key: 'printing_publication',
+    label: 'Printing & publication',
+    icon:
+      'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
   },
   {
     key: 'remote_staffing',
