@@ -247,14 +247,24 @@ const TrustedBy = () => {
   return (
     <section className={css.trusted}>
       <div className={classNames(css.wrap, css.trustedInner)}>
-        <span className={css.trustedLabel}>
+        <h2 className={css.trustedLabel}>
           <FormattedMessage id="GmpHome.trustedBy" />
-        </span>
-        {names.map(n => (
-          <span key={n} className={css.trustedName}>
-            {n}
-          </span>
-        ))}
+        </h2>
+        {/* Names scroll in a loop: the list is repeated once so the loop has no gap.
+            The repeat is hidden from screen readers. Hover pauses it. */}
+        <div className={css.marquee}>
+          <ul className={css.marqueeTrack}>
+            {names.concat(names).map((n, i) => (
+              <li
+                key={`${n}-${i}`}
+                className={css.trustedName}
+                aria-hidden={i >= names.length ? 'true' : undefined}
+              >
+                {n}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

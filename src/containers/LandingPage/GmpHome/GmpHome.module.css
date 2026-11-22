@@ -431,27 +431,92 @@ a.heroCard {
 
 .trustedInner {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px 40px;
-  padding-top: 32px;
-  padding-bottom: 32px;
+  gap: 18px;
+  padding-top: 36px;
+  padding-bottom: 36px;
 }
 
 .trustedLabel {
+  margin: 0;
+  padding: 0;
+  font-family: var(--fontFamily);
   font-size: 13px;
+  line-height: 1.4;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-align: center;
   color: #5b6b80;
+
+  @media (--viewportMedium) {
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
+
+/* Endless scroll with soft faded edges */
+.marquee {
+  width: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+
+  &:hover .marqueeTrack {
+    animation-play-state: paused;
+  }
+}
+
+.marqueeTrack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  width: max-content;
+  animation: gmpMarquee 32s linear infinite;
 }
 
 .trustedName {
+  flex: 0 0 auto;
+  padding: 0 28px;
   font-family: var(--fontFamilyHeading);
   font-weight: 600;
   font-size: 17px;
+  line-height: 1.5;
   color: #6b7789;
+  white-space: nowrap;
+}
+
+@keyframes gmpMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* No motion: show the names once, centred and wrapped */
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .marqueeTrack {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+
+  .marqueeTrack li[aria-hidden='true'] {
+    display: none;
+  }
 }
 
 /* ================ Shared section layout ================ */
