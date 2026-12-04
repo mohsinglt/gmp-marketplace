@@ -15,7 +15,15 @@ import {
   linkedinIcon as LinkedinIcon,
   youtubeIcon as YoutubeIcon,
 } from '../../Primitives/Link/Icons';
+import { useIntl } from '../../../../util/reactIntl';
 import css from './SectionFooter.module.css';
+
+// GMP: footer text is set in code so the slogan and copyright stay consistent,
+// whatever the Console footer content says.
+const stripInitiative = text =>
+  typeof text === 'string'
+    ? text.replace(/\s*An initiative of the Aga Khan Foundation\.?/gi, '').trim()
+    : text;
 
 // The number of columns (numberOfColumns) affects styling
 
@@ -103,6 +111,12 @@ const SectionFooter = props => {
     linkLogoToExternalSite,
   } = props;
 
+  const intl = useIntl();
+  const gmpSlogan = { fieldType: 'text', content: intl.formatMessage({ id: 'GmpFooter.slogan' }) };
+  const gmpCopyright = copyright?.content
+    ? { ...copyright, content: stripInitiative(copyright.content) }
+    : copyright;
+
   // If external mapping has been included for fields
   // E.g. { h1: { component: MyAwesomeHeader } }
   const fieldOptions = pickFieldOptions(options);
@@ -145,11 +159,11 @@ const SectionFooter = props => {
             />
           </div>
           <div className={css.sloganMobile}>
-            <Field data={slogan} className={css.slogan} />
+            <Field data={gmpSlogan} className={css.slogan} />
           </div>
           <div className={css.detailsInfo}>
             <div className={css.sloganDesktop}>
-              <Field data={slogan} className={css.slogan} />
+              <Field data={gmpSlogan} className={css.slogan} />
             </div>
             {showSocialMediaLinks ? (
               <div className={css.icons}>
@@ -161,7 +175,7 @@ const SectionFooter = props => {
                 ))}
               </div>
             ) : null}
-            <Field data={copyright} className={css.copyright} />
+            <Field data={gmpCopyright} className={css.copyright} />
           </div>
           <div className={classNames(css.grid, getGridCss(numberOfColumns))}>
             <BlockBuilder blocks={blocks} sectionId={sectionId} options={options} />

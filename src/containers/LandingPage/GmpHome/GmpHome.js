@@ -181,10 +181,6 @@ const Hero = ({ agencies, intl }) => {
     <section className={css.hero}>
       <div className={classNames(css.wrap, css.heroInner)}>
         <div className={css.heroMain}>
-          <div className={css.heroBadge}>
-            <ShieldIcon size={16} className={css.heroBadgeIcon} />
-            <FormattedMessage id="GmpHome.heroBadge" />
-          </div>
           <h1 className={css.heroTitle}>
             <FormattedMessage
               id="GmpHome.heroTitle"

@@ -362,9 +362,6 @@ export const AuthenticationPageComponent = props => {
           {isLogin || !gmpSignupType || isConfirm ? (
             <aside className={css.gmpBrandPanel} aria-hidden="true">
               <div className={css.gmpBrandInner}>
-                <span className={css.gmpBrandBadge}>
-                  <FormattedMessage id="GmpAuth.badge" />
-                </span>
                 <h2 className={css.gmpBrandTitle}>
                   <FormattedMessage id={isLogin ? 'GmpAuth.loginTitle' : 'GmpAuth.signupTitle'} />
                 </h2>
