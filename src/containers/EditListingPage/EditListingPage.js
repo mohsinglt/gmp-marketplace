@@ -244,6 +244,13 @@ export const EditListingPageComponent = props => {
           },
         };
 
+    // Global Marketplace: a posted project goes to the business's project page
+    // ("Your project is with the GMP team") instead of the public listing page.
+    const isProject = currentListing?.attributes?.publicData?.listingType === 'project-request';
+    if (isProject) {
+      return <NamedRedirect name="GmpProjectPage" params={{ id: listingId.uuid }} />;
+    }
+
     return <NamedRedirect {...redirectProps} />;
   } else if (showWizard) {
     const {

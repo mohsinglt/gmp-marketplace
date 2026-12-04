@@ -16,6 +16,12 @@ import { parse } from '../../util/urlHelpers';
 import { getReferralParams } from '../../util/webStorageHelpers';
 
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+import {
+  AGENCY_LISTING_TYPE,
+  PROJECT_LISTING_TYPE,
+  fetchHomeAgencies,
+  fetchOpenProjects,
+} from '../LandingPage/LandingPage.duck';
 
 // Pagination page size might need to be dynamic on responsive page layouts
 // Current design has max 3 columns 12 is divisible by 2 and 3
@@ -411,7 +417,8 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
     latlngBounds: ['bounds'],
   });
 
-  const { page = 1, address, origin, ...rest } = queryParams;
+  // Global Marketplace: "based_in" is filtered on the page from the agency's profile
+  const { page = 1, address, origin, based_in, client_in, ...rest } = queryParams;
   const originMaybe = isOriginInUse(config) && origin ? { origin } : {};
 
   const listingTypeVariantMaybe = listingTypePathParam
@@ -425,6 +432,15 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
   } = config.layout.listingImage;
   const aspectRatio = aspectHeight / aspectWidth;
 
+  // Global Marketplace: Find talent filters all approved agencies on the page
+  if (listingTypePathParam === AGENCY_LISTING_TYPE) {
+    dispatch(fetchHomeAgencies());
+  }
+  // Global Marketplace: Browse projects filters all open projects on the page
+  if (listingTypePathParam === PROJECT_LISTING_TYPE) {
+    dispatch(fetchOpenProjects());
+  }
+
   const searchListingsCall = searchListings({
     searchParams: {
       ...rest,
@@ -432,9 +448,18 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
       ...listingTypeVariantMaybe,
       page,
       perPage: RESULT_PAGE_SIZE,
-      include: ['author', 'images'],
+      include: ['author', 'author.profileImage', 'images'],
       'fields.listing': [
         'title',
+        // Global Marketplace: agency and project cards show these
+        'description',
+        'publicData.services',
+        'publicData.years_operating',
+        'publicData.team_size',
+        'publicData.engagement_models',
+        'publicData.engagement_type',
+        'publicData.budget',
+        'publicData.duration',
         'geolocation',
         'price',
         'deleted',
@@ -450,8 +475,10 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'publicData.priceVariationsEnabled',
         'publicData.priceVariants',
       ],
-      'fields.user': ['profile.displayName', 'profile.abbreviatedName'],
+      'fields.user': ['profile.displayName', 'profile.abbreviatedName', 'profile.publicData'],
       'fields.image': [
+        'variants.square-small',
+        'variants.square-small2x',
         'variants.scaled-small',
         'variants.scaled-medium',
         `variants.${variantPrefix}`,

@@ -121,4 +121,97 @@ describe('EditListingDetailsForm', () => {
     // Test that save button is enabled
     expect(screen.getByRole('button', { name: saveActionMsg })).toBeEnabled();
   });
+
+  it('GMP: posts a project in steps and keeps the user on a step until it is valid', async () => {
+    const user = userEvent.setup();
+    const projectType = {
+      listingType: 'project-request',
+      transactionProcessAlias: 'default-inquiry/release-1',
+      unitType: 'inquiry',
+    };
+    const listingFieldsConfig = [
+      {
+        key: 'budget',
+        scope: 'public',
+        schemaType: 'text',
+        listingTypeConfig: { limitToListingTypeIds: true, listingTypeIds: ['project-request'] },
+        showConfig: { label: 'Budget' },
+        saveConfig: { label: 'Budget', required: false },
+      },
+    ];
+    render(
+      <EditListingDetailsForm
+        intl={fakeIntl}
+        dispatch={noop}
+        onListingTypeChange={noop}
+        onSubmit={v => v}
+        saveActionMsg="Publish"
+        updated={false}
+        updateInProgress={false}
+        disabled={false}
+        ready={false}
+        listingFieldsConfig={listingFieldsConfig}
+        categoryPrefix="categoryLevel"
+        selectableCategories={[]}
+        pickSelectedCategories={values => pickCategoryFields(values, 'categoryLevel', 1, [])}
+        selectableListingTypes={[projectType]}
+        hasExistingListingType={true}
+        initialValues={projectType}
+        marketplaceCurrency="USD"
+      />
+    );
+    expect(screen.getByText('GmpPost.step1Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    // Title and description are required, so the form stays on step 1
+    expect(screen.getByText('GmpPost.step1Title')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('EditListingDetailsForm.title'), 'Bookkeeping on Xero');
+    await user.type(screen.getByLabelText('EditListingDetailsForm.description'), 'Monthly work');
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpPost.step2Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpPost.step4Title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'GmpPost.submit' })).toBeEnabled();
+  });
+
+  it('GMP: agency profile form is split into steps with a Find talent preview', async () => {
+    const user = userEvent.setup();
+    const profileType = {
+      listingType: 'agency-services',
+      transactionProcessAlias: 'default-inquiry/release-1',
+      unitType: 'inquiry',
+    };
+    render(
+      <EditListingDetailsForm
+        intl={fakeIntl}
+        dispatch={noop}
+        onListingTypeChange={noop}
+        onSubmit={v => v}
+        saveActionMsg="Next: Location"
+        updated={false}
+        updateInProgress={false}
+        disabled={false}
+        ready={false}
+        listingFieldsConfig={[]}
+        categoryPrefix="categoryLevel"
+        selectableCategories={[]}
+        pickSelectedCategories={values => pickCategoryFields(values, 'categoryLevel', 1, [])}
+        selectableListingTypes={[profileType]}
+        hasExistingListingType={true}
+        initialValues={profileType}
+        marketplaceCurrency="USD"
+      />
+    );
+    expect(screen.getByText('GmpProfileForm.step1Title')).toBeInTheDocument();
+    expect(screen.getAllByText('GmpProfileForm.previewLabel').length).toBeGreaterThan(0);
+    await user.type(screen.getByLabelText('EditListingDetailsForm.title'), 'Ledgerline Associates');
+    await user.type(screen.getByLabelText('EditListingDetailsForm.description'), 'Bookkeeping');
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpProfileForm.step2Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    await user.click(screen.getByRole('button', { name: 'GmpSignup.continue' }));
+    expect(screen.getByText('GmpProfileForm.step4Title')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next: Location' })).toBeEnabled();
+  });
 });

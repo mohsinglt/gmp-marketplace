@@ -24,9 +24,9 @@ import {
   Page,
   Heading,
   IconSpinner,
+  NamedLink,
   NamedRedirect,
   LinkTabNavHorizontal,
-  ResponsiveBackgroundImageContainer,
   Modal,
   LayoutSingleColumn,
 } from '../../components';
@@ -50,6 +50,7 @@ import TermsAndConditions from './TermsAndConditions/TermsAndConditions';
 import ConfirmSignupForm from './ConfirmSignupForm/ConfirmSignupForm';
 import LoginForm from './LoginForm/LoginForm';
 import SignupForm from './SignupForm/SignupForm';
+import { GmpSignupHeader, GmpSignupPanel, SIGNUP_STEPS } from './GmpSignup';
 import EmailVerificationInfo from './EmailVerificationInfo';
 import SocialLoginButtons from './SocialLoginButtons/SocialLoginButtons';
 
@@ -198,6 +199,8 @@ export const AuthenticationPageComponent = props => {
   const [authInfo, setAuthInfo] = useState(getAuthInfoFromCookies());
   const [authError, setAuthError] = useState(getAuthErrorFromCookies());
   const [mounted, setMounted] = useState(false);
+  // Global Marketplace: current step of the stepped sign-up form
+  const [signupStep, setSignupStep] = useState(0);
 
   const config = useConfiguration();
   const intl = useIntl();
@@ -257,6 +260,14 @@ export const AuthenticationPageComponent = props => {
   const { userTypes = [], userFields = [] } = config.user;
   const preselectedUserType = userTypes.find(conf => conf.userType === userType)?.userType || null;
   const signupRouteName = !!preselectedUserType ? 'SignupForUserTypePage' : 'SignupPage';
+  // Global Marketplace: /signup opens the Business form; the switch above the form changes type
+  const gmpSignupType =
+    preselectedUserType ||
+    (userTypes.find(conf => conf.userType === 'business') ? 'business' : null);
+  const gmpSteps = gmpSignupType ? SIGNUP_STEPS[gmpSignupType] : null;
+  useEffect(() => {
+    setSignupStep(0);
+  }, [gmpSignupType, tab]);
   const userTypeMaybe = preselectedUserType ? { userType: preselectedUserType } : {};
   const fromMaybe = from ? { from } : {};
   const fromState = { state: { ...fromMaybe, ...userTypeMaybe } };
@@ -346,117 +357,167 @@ export const AuthenticationPageComponent = props => {
         topbar={<TopbarContainer className={topbarClasses} />}
         footer={<FooterContainer />}
       >
-        <ResponsiveBackgroundImageContainer
-          className={css.root}
-          childrenWrapperClassName={css.contentContainer}
-          as="section"
-          image={config.branding.brandImage}
-          sizes="100%"
-          useOverlay
-        >
-          {showAuthenticationForm ? (
-            <div className={css.content}>
-              <LinkTabNavHorizontal
-                className={css.tabs}
-                tabs={getAuthenticationTabs({
-                  isLogin,
-                  signupRouteName,
-                  userTypeMaybe,
-                  fromState,
-                })}
-                ariaLabel={`${signupLinkText} & ${loginLinkText}`}
-              />
+        {/* Global Marketplace: split layout (brand panel + form) instead of a background image */}
+        <section className={!isLogin && gmpSignupType ? css.gmpAuthSignup : css.gmpAuth}>
+          {isLogin || !gmpSignupType || isConfirm ? (
+            <aside className={css.gmpBrandPanel} aria-hidden="true">
+              <div className={css.gmpBrandInner}>
+                <span className={css.gmpBrandBadge}>
+                  <FormattedMessage id="GmpAuth.badge" />
+                </span>
+                <h2 className={css.gmpBrandTitle}>
+                  <FormattedMessage id={isLogin ? 'GmpAuth.loginTitle' : 'GmpAuth.signupTitle'} />
+                </h2>
+                <p className={css.gmpBrandText}>
+                  <FormattedMessage id={isLogin ? 'GmpAuth.loginText' : 'GmpAuth.signupText'} />
+                </p>
+                <ul className={css.gmpBrandList}>
+                  {[1, 2, 3].map(n => (
+                    <li key={n}>
+                      <span className={css.gmpBrandCheck} />
+                      <FormattedMessage id={`GmpAuth.point${n}`} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </aside>
+          ) : (
+            <GmpSignupPanel userType={gmpSignupType} step={signupStep} />
+          )}
+          <div className={css.gmpFormPanel}>
+            {showAuthenticationForm ? (
+              <div className={css.content}>
+                {isLogin || !gmpSignupType ? (
+                  <LinkTabNavHorizontal
+                    className={css.tabs}
+                    tabs={getAuthenticationTabs({
+                      isLogin,
+                      signupRouteName,
+                      userTypeMaybe,
+                      fromState,
+                    })}
+                    ariaLabel={`${signupLinkText} & ${loginLinkText}`}
+                  />
+                ) : (
+                  <GmpSignupHeader
+                    userType={gmpSignupType}
+                    availableTypes={userTypes.map(t => t.userType)}
+                    step={signupStep}
+                    fromState={fromMaybe.from ? { from } : null}
+                  />
+                )}
 
-              <AuthenticationFormErrorMessage
-                isLogin={isLogin}
-                idpAuthError={authError}
-                loginError={loginError}
-                signupError={signupError}
-              />
-
-              {showLoginForm ? (
-                <LoginForm
-                  className={css.loginForm}
-                  onSubmit={submitLogin}
-                  inProgress={authInProgress}
+                <AuthenticationFormErrorMessage
+                  isLogin={isLogin}
+                  idpAuthError={authError}
+                  loginError={loginError}
+                  signupError={signupError}
                 />
-              ) : (
-                <SignupForm
-                  className={css.signupForm}
-                  onSubmit={getHandleSubmitSignup({
-                    submitSignup,
+
+                {showLoginForm ? (
+                  <LoginForm
+                    className={css.loginForm}
+                    onSubmit={submitLogin}
+                    inProgress={authInProgress}
+                  />
+                ) : (
+                  <SignupForm
+                    key={gmpSignupType || 'signup'}
+                    className={css.signupForm}
+                    onSubmit={getHandleSubmitSignup({
+                      submitSignup,
+                      userFields,
+                      userTypes,
+                    })}
+                    inProgress={authInProgress}
+                    termsAndConditions={termsAndConditions}
+                    preselectedUserType={gmpSignupType || preselectedUserType}
+                    userTypes={userTypes}
+                    userFields={userFields}
+                    steps={gmpSteps}
+                    step={signupStep}
+                    onStepChange={setSignupStep}
+                  />
+                )}
+
+                {!isLogin && gmpSignupType ? (
+                  <p className={css.gmpLoginLink}>
+                    <FormattedMessage id="GmpSignup.haveAccount" />{' '}
+                    <NamedLink name="LoginPage" to={fromState}>
+                      <FormattedMessage id="GmpSignup.logIn" />
+                    </NamedLink>
+                  </p>
+                ) : null}
+
+                <SocialLoginButtons
+                  isLogin={isLogin}
+                  showFacebookLogin={!!process.env.REACT_APP_FACEBOOK_APP_ID}
+                  showGoogleLogin={!!process.env.REACT_APP_GOOGLE_CLIENT_ID}
+                  {...fromMaybe}
+                  {...userTypeMaybe}
+                />
+              </div>
+            ) : null}
+
+            {showConfirmFormForSSO ? (
+              <div className={css.content}>
+                <Heading as="h1" rootClassName={css.signupWithIdpTitle}>
+                  <FormattedMessage
+                    id="AuthenticationPage.confirmSignupWithIdpTitle"
+                    values={{ idp }}
+                  />
+                </Heading>
+
+                <p className={css.confirmInfoText}>
+                  <FormattedMessage id="AuthenticationPage.confirmSignupInfoText" />
+                </p>
+                <AuthenticationFormErrorMessage
+                  isLogin={false}
+                  idpAuthError={null}
+                  loginError={null}
+                  signupError={confirmError}
+                />
+                <ConfirmSignupForm
+                  className={css.form}
+                  inProgress={authInProgress}
+                  onSubmit={getHandleSubmitConfirm({
+                    authInfo,
+                    submitSingupWithIdp,
                     userFields,
                     userTypes,
                   })}
-                  inProgress={authInProgress}
                   termsAndConditions={termsAndConditions}
+                  authInfo={authInfo}
+                  idp={idp}
                   preselectedUserType={preselectedUserType}
                   userTypes={userTypes}
                   userFields={userFields}
                 />
-              )}
+              </div>
+            ) : null}
 
-              <SocialLoginButtons
-                isLogin={isLogin}
-                showFacebookLogin={!!process.env.REACT_APP_FACEBOOK_APP_ID}
-                showGoogleLogin={!!process.env.REACT_APP_GOOGLE_CLIENT_ID}
-                {...fromMaybe}
-                {...userTypeMaybe}
+            {showEmailVerification ? (
+              <EmailVerificationInfo
+                name={user.attributes.profile.firstName}
+                continueRouteName={
+                  ['business', 'agency', 'freelancer'].includes(
+                    user.attributes.profile.publicData?.userType
+                  )
+                    ? 'GmpWelcomePage'
+                    : null
+                }
+                email={<span className={css.email}>{user.attributes.email}</span>}
+                onResendVerificationEmail={onResendVerificationEmail}
+                resendErrorMessage={
+                  <ResendVerificationErrorMessage
+                    sendVerificationEmailError={sendVerificationEmailError}
+                  />
+                }
+                sendVerificationEmailInProgress={sendVerificationEmailInProgress}
               />
-            </div>
-          ) : null}
-
-          {showConfirmFormForSSO ? (
-            <div className={css.content}>
-              <Heading as="h1" rootClassName={css.signupWithIdpTitle}>
-                <FormattedMessage
-                  id="AuthenticationPage.confirmSignupWithIdpTitle"
-                  values={{ idp }}
-                />
-              </Heading>
-
-              <p className={css.confirmInfoText}>
-                <FormattedMessage id="AuthenticationPage.confirmSignupInfoText" />
-              </p>
-              <AuthenticationFormErrorMessage
-                isLogin={false}
-                idpAuthError={null}
-                loginError={null}
-                signupError={confirmError}
-              />
-              <ConfirmSignupForm
-                className={css.form}
-                inProgress={authInProgress}
-                onSubmit={getHandleSubmitConfirm({
-                  authInfo,
-                  submitSingupWithIdp,
-                  userFields,
-                  userTypes,
-                })}
-                termsAndConditions={termsAndConditions}
-                authInfo={authInfo}
-                idp={idp}
-                preselectedUserType={preselectedUserType}
-                userTypes={userTypes}
-                userFields={userFields}
-              />
-            </div>
-          ) : null}
-
-          {showEmailVerification ? (
-            <EmailVerificationInfo
-              name={user.attributes.profile.firstName}
-              email={<span className={css.email}>{user.attributes.email}</span>}
-              onResendVerificationEmail={onResendVerificationEmail}
-              resendErrorMessage={
-                <ResendVerificationErrorMessage
-                  sendVerificationEmailError={sendVerificationEmailError}
-                />
-              }
-              sendVerificationEmailInProgress={sendVerificationEmailInProgress}
-            />
-          ) : null}
-        </ResponsiveBackgroundImageContainer>
+            ) : null}
+          </div>
+        </section>
       </LayoutSingleColumn>
       <Modal
         id="AuthenticationPage.tos"

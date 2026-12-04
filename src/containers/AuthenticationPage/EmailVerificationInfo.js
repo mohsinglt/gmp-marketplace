@@ -13,6 +13,7 @@ const EmailVerificationInfo = props => {
     onResendVerificationEmail,
     resendErrorMessage,
     sendVerificationEmailInProgress,
+    continueRouteName,
   } = props;
 
   const resendEmailLink = (
@@ -29,7 +30,7 @@ const EmailVerificationInfo = props => {
 
   return (
     <div className={css.content}>
-      <NamedLink className={css.verifyClose} name="ProfileSettingsPage">
+      <NamedLink className={css.verifyClose} name={continueRouteName || 'ProfileSettingsPage'}>
         <span className={css.closeText}>
           <FormattedMessage id="AuthenticationPage.verifyEmailClose" />
         </span>

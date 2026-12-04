@@ -75,3 +75,298 @@
     margin-top: 100px;
   }
 }
+
+/* ================ Global Marketplace: stepped project form ================ */
+
+.gmpProjectForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (--viewportLarge) {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    column-gap: 40px;
+  }
+
+  & > * {
+    grid-column: 1;
+    margin-top: 0;
+  }
+
+  & input[type='text'],
+  & input[type='number'],
+  & select,
+  & textarea {
+    border: 1.5px solid #c9d6e6;
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: none;
+
+    &:focus {
+      outline: none;
+      border-color: var(--gmpTeal);
+      box-shadow: 0 0 0 3px rgba(47, 127, 114, 0.18);
+    }
+  }
+
+  & textarea {
+    min-height: 160px;
+  }
+}
+
+.gmpHidden {
+  display: none;
+}
+
+.gmpStepHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.gmpStepCount {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gmpTeal);
+}
+
+.gmpProgress {
+  height: 6px;
+  border-radius: 999px;
+  background-color: #e3e8ef;
+  overflow: hidden;
+}
+
+.gmpProgressBar {
+  height: 6px;
+  background-color: var(--gmpTeal);
+  transition: width 0.25s ease;
+}
+
+.gmpStepTitle {
+  margin: 8px 0 0;
+  padding: 0;
+  font-family: var(--fontFamilyHeading);
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--gmpNavy);
+
+  @media (--viewportMedium) {
+    margin: 8px 0 0;
+    padding: 0;
+  }
+}
+
+.gmpStepText {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: #5b6b80;
+}
+
+.gmpButtons {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #eef1f5;
+}
+
+.gmpBackButton {
+  min-height: 52px;
+  padding: 0 22px;
+  border: 1.5px solid #c9d6e6;
+  border-radius: 12px;
+  background-color: var(--colorWhite);
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2a3c;
+  cursor: pointer;
+}
+
+.gmpNextButton {
+  flex: 1;
+  border-radius: 12px;
+  background-color: var(--gmpTeal);
+
+  &:hover,
+  &:focus {
+    background-color: #256b60;
+  }
+}
+
+.gmpReview {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gmpReviewRow {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid #eef1f5;
+
+  & dt {
+    font-size: 14px;
+    color: #5b6b80;
+  }
+
+  & dd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #1f2a3c;
+    white-space: pre-line;
+  }
+}
+
+.gmpLinkButton {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gmpTeal);
+  align-self: start;
+}
+
+.gmpPreview {
+  display: none;
+
+  @media (--viewportLarge) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-column: 2;
+    grid-row: 1 / span 30;
+    position: sticky;
+    top: 24px;
+  }
+}
+
+.gmpLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5b6b80;
+}
+
+.gmpPreviewCard {
+  background-color: var(--colorWhite);
+  border: 1px solid #e3e8ef;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 10px 28px rgba(19, 48, 94, 0.06);
+}
+
+.gmpBadge {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 600;
+  color: #22685d;
+  background-color: var(--gmpTealTint);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.gmpPreviewTitle {
+  font-family: var(--fontFamilyHeading);
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--gmpNavy);
+}
+
+.gmpPreviewText {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #3d4b5e;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gmpChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gmpChip {
+  font-size: 12px;
+  font-weight: 500;
+  background-color: #eef3f8;
+  color: var(--gmpNavy);
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+.gmpPreviewFacts {
+  display: flex;
+  gap: 20px;
+  border-top: 1px solid #eef1f5;
+  padding-top: 12px;
+
+  & span {
+    display: flex;
+    flex-direction: column;
+  }
+
+  & small {
+    font-size: 12px;
+    color: #5b6b80;
+  }
+
+  & strong {
+    font-size: 14px;
+  }
+}
+
+.gmpAgencyHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.gmpInitials {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 13px;
+  background-color: var(--gmpNavy);
+  color: var(--colorWhite);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fontFamilyHeading);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.gmpAgencyName {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  & strong {
+    font-size: 16px;
+    color: #1f2a3c;
+  }
+}
+
+.gmpFacts {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2a3c;
+}

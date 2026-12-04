@@ -356,7 +356,7 @@ const EditListingDetailsPanel = props => {
     hasListingTypesSet && (!hasExistingListingType || hasValidExistingListingType);
   const isPublished = listing?.id && state !== LISTING_STATE_DRAFT;
 
-  const panelHeadingProps = isPublished
+  let panelHeadingProps = isPublished
     ? {
         id: 'EditListingDetailsPanel.title',
         values: { listingTitle: <ListingLink listing={listing} />, lineBreak: <br /> },
@@ -367,6 +367,22 @@ const EditListingDetailsPanel = props => {
         values: { lineBreak: <br /> },
         messageProps: {},
       };
+
+  // Global Marketplace: projects get their own heading
+  const isGmpProject =
+    (publicData?.listingType || locationSearch?.listingType) === 'project-request';
+  const isGmpProfile =
+    (publicData?.listingType || locationSearch?.listingType) === 'agency-services';
+  if (isGmpProfile) {
+    panelHeadingProps = { id: 'GmpProfileForm.title', values: {}, messageProps: {} };
+  }
+  if (isGmpProject) {
+    panelHeadingProps = {
+      id: isPublished ? 'GmpPost.editTitle' : 'GmpPost.title',
+      values: {},
+      messageProps: {},
+    };
+  }
 
   return (
     <main className={classes}>

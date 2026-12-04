@@ -23,9 +23,16 @@ import PanelHeading from './PanelHeading';
 import css from './TransactionPanel.module.css';
 
 // Helper function to get display names for different roles
+// Global Marketplace: "Sarah Mitchell · Harbour Dental Group" when the person's name is known
+const gmpNameWithContact = user => {
+  const company = userDisplayNameAsString(user, '');
+  const contact = user?.attributes?.profile?.publicData?.contact_name;
+  return contact && company && contact !== company ? `${contact} · ${company}` : company;
+};
+
 const displayNames = (currentUser, provider, customer, intl) => {
-  const authorDisplayName = <UserDisplayName user={provider} intl={intl} />;
-  const customerDisplayName = <UserDisplayName user={customer} intl={intl} />;
+  const authorDisplayName = <UserDisplayName user={provider} intl={intl} withContactName />;
+  const customerDisplayName = <UserDisplayName user={customer} intl={intl} withContactName />;
 
   let otherUserDisplayName = '';
   let otherUserDisplayNameString = '';
@@ -36,10 +43,10 @@ const displayNames = (currentUser, provider, customer, intl) => {
 
   if (currentUserIsCustomer) {
     otherUserDisplayName = authorDisplayName;
-    otherUserDisplayNameString = userDisplayNameAsString(provider, '');
+    otherUserDisplayNameString = gmpNameWithContact(provider);
   } else if (currentUserIsProvider) {
     otherUserDisplayName = customerDisplayName;
-    otherUserDisplayNameString = userDisplayNameAsString(customer, '');
+    otherUserDisplayNameString = gmpNameWithContact(customer);
   }
 
   return {

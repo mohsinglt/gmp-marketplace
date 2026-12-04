@@ -23,6 +23,10 @@ const MakeOfferPage = loadable(() => import(/* webpackChunkName: "MakeOfferPage"
 const LandingPage = loadable(() => import(/* webpackChunkName: "LandingPage" */ '../containers/LandingPage/LandingPage'));
 const ListingPageCoverPhoto = loadable(() => import(/* webpackChunkName: "ListingPageCoverPhoto" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCoverPhoto'));
 const ListingPageCarousel = loadable(() => import(/* webpackChunkName: "ListingPageCarousel" */ /* webpackPrefetch: true */ '../containers/ListingPage/ListingPageCarousel'));
+const GmpWelcomePage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpWelcomePage'));
+const GmpMyProjectsPage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpMyProjectsPage'));
+const GmpMyProposalsPage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpMyProposalsPage'));
+const GmpProjectPage = loadable(() => import(/* webpackChunkName: "GmpProjects" */ '../containers/GmpProjects/GmpProjectPage'));
 const ManageListingsPage = loadable(() => import(/* webpackChunkName: "ManageListingsPage" */ '../containers/ManageListingsPage/ManageListingsPage'));
 const ManageAccountPage = loadable(() => import(/* webpackChunkName: "ManageAccountPage" */ '../containers/ManageAccountPage/ManageAccountPage'));
 const PasswordChangePage = loadable(() => import(/* webpackChunkName: "PasswordChangePage" */ '../containers/PasswordChangePage/PasswordChangePage'));
@@ -326,6 +330,39 @@ const routeConfiguration = (layoutConfig, accessControlConfig) => {
       auth: true,
       authPage: 'LoginPage',
       component: props => <NamedRedirect name="SaleDetailsPage" params={{ id: props.params?.id }} />,
+    },
+    // Global Marketplace business journey
+    {
+      path: '/welcome',
+      name: 'GmpWelcomePage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: GmpWelcomePage,
+      loadData: pageDataLoadingAPI.GmpProjects.loadWelcome,
+    },
+    {
+      path: '/projects',
+      name: 'GmpMyProjectsPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: GmpMyProjectsPage,
+      loadData: pageDataLoadingAPI.GmpProjects.loadMyProjects,
+    },
+    {
+      path: '/proposals',
+      name: 'GmpMyProposalsPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: GmpMyProposalsPage,
+      loadData: pageDataLoadingAPI.GmpProjects.loadMyProposals,
+    },
+    {
+      path: '/projects/:id',
+      name: 'GmpProjectPage',
+      auth: true,
+      authPage: 'LoginPage',
+      component: GmpProjectPage,
+      loadData: pageDataLoadingAPI.GmpProjects.loadProject,
     },
     {
       path: '/listings',

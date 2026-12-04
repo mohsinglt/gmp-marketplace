@@ -85,6 +85,10 @@ const STRIPE_ONBOARDING_RETURN_URL_FAILURE = 'failure';
  * @returns {Array<string>} - The allowed tabs for the given process and listing type configuration
  */
 const tabsForListingType = (processName, listingTypeConfig) => {
+  // Global Marketplace: a business's project is posted from one stepped Details form
+  if (listingTypeConfig?.listingType === 'project-request') {
+    return [DETAILS];
+  }
   const locationMaybe = displayLocation(listingTypeConfig) ? [LOCATION] : [];
   const pricingMaybe = displayPrice(listingTypeConfig) ? [PRICING] : [];
   const deliveryMaybe =
@@ -707,7 +711,7 @@ class EditListingWizard extends Component {
       <div className={classes}>
         <Tabs
           rootClassName={css.tabsContainer}
-          navRootClassName={css.nav}
+          navRootClassName={tabs.length === 1 ? css.navHidden : css.nav}
           tabRootClassName={css.tab}
           ariaLabel={intl.formatMessage({ id: 'EditListingWizard.screenreader.tabNavigation' })}
         >

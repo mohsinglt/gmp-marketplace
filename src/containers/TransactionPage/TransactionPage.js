@@ -87,6 +87,7 @@ import {
   selectFileUploads,
   downloadFile,
 } from './TransactionPage.duck';
+import { GmpHiredPanel } from '../GmpProjects/GmpProviderPages';
 import css from './TransactionPage.module.css';
 
 const MAX_MOBILE_SCREEN_WIDTH = 1023;
@@ -1038,7 +1039,13 @@ export const TransactionPageComponent = props => {
       scrollingDisabled={scrollingDisabled}
     >
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
-        <div className={css.root}>{panel}</div>
+        <div className={css.root}>
+          {/* Global Marketplace: hired banner and first steps on project conversations */}
+          {isDataAvailable ? (
+            <GmpHiredPanel transaction={transaction} currentUser={currentUser} />
+          ) : null}
+          {panel}
+        </div>
         <ReviewModal
           id="ReviewOrderModal"
           isOpen={isReviewModalOpen}
